@@ -69,12 +69,28 @@ class PNL:
         lines = []
         classes = defaultdict(list)
         for pax in pax_list:
-            classes[pax.flight_class.code if pax.flight_class else ''].append(pax)
+            classes[self.get_cabin(pax)].append(pax)
         for flight_class, class_pax in classes.items():
             lines.append(f'-{destination_code}{str(len(class_pax)).zfill(3)}{flight_class}')
             for pax in class_pax:
                 lines += self.get_pax_lines(pax)
         return lines
+
+    @staticmethod
+    def get_cabin(pax):
+        """The letter of the booked class of a passenger, empty when unknown"""
+        return pax.flight_class.code if pax.flight_class else ''
+
+    def get_records(self):
+        """
+        The name record of each passenger with all its lines (and those of its infant), as the PNL writes it: what an
+        ADL compares to tell what changed since this message. JSON-serializable, to keep with the message that was
+        sent: [{'destination': 'HAV', 'cabin': 'Y', 'lines': ['1SURNAME/GIVEN NAMES', '.L/ABC123', ...]}, ...]
+        """
+        return [
+            {'destination': pax.destination_code, 'cabin': self.get_cabin(pax), 'lines': self.get_pax_lines(pax)}
+            for pax in self.seated_pax
+        ]
 
     def get_flight_header(self, index):
         departure_date = short_date_without_year(self.flight.local_departure_date)
